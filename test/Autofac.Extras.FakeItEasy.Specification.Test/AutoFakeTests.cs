@@ -66,6 +66,39 @@ public class AutoFakeTests
     }
 
     [Fact]
+    public void CallsBaseMethodsOverridesConfigureFake()
+    {
+        // A characterization test, intended to detect accidental changes in
+        // behavior. Since callsBaseMethods applies globally and configureFake
+        // can affect individual members, having configureFake override
+        // callsBaseMethods may be preferred.
+        using (var fake = new AutoFake(
+            callsBaseMethods: true,
+            configureFake: f => A.CallTo(() => ((Bar)f).Go()).DoesNothing()))
+        {
+            var bar = fake.Resolve<Bar>();
+            bar.Go();
+            Assert.True(bar.Gone);
+        }
+    }
+
+    [Fact]
+    public void CallsBaseMethodsOverridesStrict()
+    {
+        // A characterization test, intended to detect accidental changes in
+        // behavior. This is an odd situation, since specifying both strict and
+        // callsBaseMethods only makes sense when there are concrete methods on
+        // the fake that we want to be executed, but we want to reject the
+        // invocation of any methods that are left abstract on the faked type.
+        using (var fake = new AutoFake(callsBaseMethods: true, strict: true))
+        {
+            var bar = fake.Resolve<Bar>();
+            bar.Go();
+            Assert.True(bar.Gone);
+        }
+    }
+
+    [Fact]
     public void CanResolveFakesWhichCallsBaseMethods()
     {
         using (var fake = new AutoFake(callsBaseMethods: true))
@@ -109,27 +142,15 @@ public class AutoFakeTests
     }
 
     [Fact]
-    public void ProvidesImplementations()
+    public void ConfigureFakeOverridesStrict()
     {
-        using (var fake = new AutoFake(configureAction: b => b.RegisterType<Baz>().As<IBaz>()))
+        using (var fake = new AutoFake(
+            strict: true,
+            configureFake: f => A.CallTo(() => ((Bar)f).Go()).DoesNothing()))
         {
-            var baz = fake.Resolve<IBaz>();
-
-            Assert.NotNull(baz);
-            Assert.True(baz is Baz);
-        }
-    }
-
-    [Fact]
-    public void ProvidesInstances()
-    {
-        var bar = A.Fake<IBar>();
-        using (var fake = new AutoFake(configureAction: b => b.RegisterInstance(bar).As<IBar>()))
-        {
-            var foo = fake.Resolve<Foo>();
-            foo.Go();
-
-            A.CallTo(() => bar.Go()).MustHaveHappened();
+            var bar = fake.Resolve<Bar>();
+            var exception = Record.Exception(() => bar.Go());
+            Assert.Null(exception);
         }
     }
 
@@ -152,48 +173,27 @@ public class AutoFakeTests
     }
 
     [Fact]
-    public void CallsBaseMethodsOverridesStrict()
+    public void ProvidesImplementations()
     {
-        // A characterization test, intended to detect accidental changes in
-        // behavior. This is an odd situation, since specifying both strict and
-        // callsBaseMethods only makes sense when there are concrete methods on
-        // the fake that we want to be executed, but we want to reject the
-        // invocation of any methods that are left abstract on the faked type.
-        using (var fake = new AutoFake(callsBaseMethods: true, strict: true))
+        using (var fake = new AutoFake(configureAction: b => b.RegisterType<Baz>().As<IBaz>()))
         {
-            var bar = fake.Resolve<Bar>();
-            bar.Go();
-            Assert.True(bar.Gone);
+            var baz = fake.Resolve<IBaz>();
+
+            Assert.NotNull(baz);
+            Assert.True(baz is Baz);
         }
     }
 
     [Fact]
-    public void CallsBaseMethodsOverridesConfigureFake()
+    public void ProvidesInstances()
     {
-        // A characterization test, intended to detect accidental changes in
-        // behavior. Since callsBaseMethods applies globally and configureFake
-        // can affect individual members, having configureFake override
-        // callsBaseMethods may be preferred.
-        using (var fake = new AutoFake(
-            callsBaseMethods: true,
-            configureFake: f => A.CallTo(() => ((Bar)f).Go()).DoesNothing()))
+        var bar = A.Fake<IBar>();
+        using (var fake = new AutoFake(configureAction: b => b.RegisterInstance(bar).As<IBar>()))
         {
-            var bar = fake.Resolve<Bar>();
-            bar.Go();
-            Assert.True(bar.Gone);
-        }
-    }
+            var foo = fake.Resolve<Foo>();
+            foo.Go();
 
-    [Fact]
-    public void ConfigureFakeOverridesStrict()
-    {
-        using (var fake = new AutoFake(
-            strict: true,
-            configureFake: f => A.CallTo(() => ((Bar)f).Go()).DoesNothing()))
-        {
-            var bar = fake.Resolve<Bar>();
-            var exception = Record.Exception(() => bar.Go());
-            Assert.Null(exception);
+            A.CallTo(() => bar.Go()).MustHaveHappened();
         }
     }
 
