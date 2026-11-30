@@ -5,7 +5,7 @@ using FakeItEasy;
 
 namespace Autofac.Extras.FakeItEasy.Specification.Test;
 
-public class AutoFakeFixture
+public class AutoFakeTests
 {
     [Fact]
     public void ByDefaultAbstractTypesAreResolvedToTheSameSharedInstance()
