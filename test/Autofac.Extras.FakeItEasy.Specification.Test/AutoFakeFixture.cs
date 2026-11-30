@@ -3,7 +3,7 @@
 
 using FakeItEasy;
 
-namespace Autofac.Extras.FakeItEasy.Test;
+namespace Autofac.Extras.FakeItEasy.Specification.Test;
 
 public class AutoFakeFixture
 {
